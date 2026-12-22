@@ -1,5 +1,5 @@
 import LittlePressScreen from "./ui/index.ui.js";
-import { compileRequest, ensureCompiler } from "./compiler/bridge.js";
+import { compileRequest, openCompiler } from "./compiler/bridge.js";
 
 const COMPILE_CHANNEL = "littlepress.compile";
 
@@ -23,7 +23,7 @@ async function handleCompile(payload: any): Promise<any> {
   const request = payload && typeof payload.request === "string" ? payload.request : "";
   if (request === "") return { error: "缺少编译请求" };
   try {
-    await ensureCompiler();
+    await openCompiler();
     return { raw: compileRequest(request) };
   } catch (failure) {
     return { error: String(failure) };
