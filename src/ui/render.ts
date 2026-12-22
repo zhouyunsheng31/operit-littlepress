@@ -361,14 +361,13 @@ function renderComponent(state: Surface, component: any): any {
       const children = childNodes(state, component);
       if (children.length === 0) return null;
       const label = textOf(state, component.label);
-      const [page, setPage] = ctx.useState("lp-pager-" + key, 0);
-      const current = Math.max(0, Math.min(Number(page) || 0, children.length - 1));
       const content: any[] = [];
-      if (label !== "") content.push(UI.Text({ text: label, fontSize: 12, color: "onSurfaceVariant" }));
-      content.push(
-        UI.HorizontalPager({ currentPage: current, onPageChanged: (next: number) => setPage(next), content: children })
-      );
-      content.push(UI.Text({ text: current + 1 + " / " + children.length, fontSize: 11, color: "onSurfaceVariant" }));
+      if (label !== "") content.push(UI.Text({ text: label + "（" + children.length + " 项）", fontSize: 12, color: "onSurfaceVariant" }));
+      children.forEach((node, index) => {
+        content.push(UI.Card({ fillMaxWidth: true, elevation: 0, containerColor: surfaceVariant(state, 0.3), shape: { cornerRadius: 10 }, padding: 10 }, [
+          UI.Column({ fillMaxWidth: true, spacing: 6, content: [UI.Text({ text: String(index + 1) + "/" + children.length, fontSize: 11, color: "onSurfaceVariant" }), node] }),
+        ]));
+      });
       return UI.Column({ fillMaxWidth: true, spacing: 6, content });
     }
     case "LPPopover_Default": {
@@ -544,16 +543,21 @@ function renderComponent(state: Surface, component: any): any {
       const initial = resolveValue(state.dataModel, component.value);
       const [value, setValue] = ctx.useState("lp-field-" + fieldId, typeof initial === "string" ? initial : "");
       const multiline = String(component.inputType ?? "text") === "textarea";
-      return UI.TextField({
-        value: String(value ?? ""),
-        onValueChange: setValue,
-        label: textOf(state, component.label),
-        placeholder: textOf(state, component.placeholder),
-        enabled: component.disabled !== true,
-        singleLine: !multiline,
-        minLines: multiline ? Number(component.rows ?? 3) : 1,
-        fillMaxWidth: true,
-      });
+      const label = textOf(state, component.label);
+      const content: any[] = [];
+      if (label !== "") content.push(UI.Text({ text: label, fontSize: 12, color: "onSurfaceVariant" }));
+      content.push(
+        UI.TextField({
+          value: String(value ?? ""),
+          onValueChange: setValue,
+          placeholder: textOf(state, component.placeholder),
+          enabled: component.disabled !== true,
+          singleLine: !multiline,
+          minLines: multiline ? Number(component.rows ?? 3) : 1,
+          fillMaxWidth: true,
+        })
+      );
+      return UI.Column({ fillMaxWidth: true, spacing: 4, content });
     }
     case "LPSelect_Default": {
       const fieldId = String(component.fieldId ?? "select");
@@ -624,12 +628,15 @@ function renderComponent(state: Surface, component: any): any {
       const fieldId = String(component.fieldId ?? "slider");
       const min = Number(component.min ?? 0);
       const max = Number(component.max ?? 100);
+      const step = Number(component.step ?? 0);
       const initial = resolveValue(state.dataModel, component.value);
       const [value, setValue] = ctx.useState("lp-slider-" + fieldId, Number.isFinite(Number(initial)) ? Number(initial) : min);
       const label = textOf(state, component.label);
       const content: any[] = [];
-      if (label !== "") content.push(UI.Text({ text: label + "\uff1a" + value, fontSize: 13, color: "onSurfaceVariant" }));
-      content.push(UI.Slider({ value: Number(value) || min, onValueChange: setValue, valueRange: [min, max] }));
+      if (label !== "") content.push(UI.Text({ text: label + "：" + value, fontSize: 13, color: "onSurfaceVariant" }));
+      const props: any = { value: Number(value) || min, min, max, onValueChange: setValue, fillMaxWidth: true };
+      if (step > 0) props.divisions = Math.max(1, Math.round((max - min) / step));
+      content.push(UI.Slider(props));
       return UI.Column({ fillMaxWidth: true, spacing: 4, content });
     }
     case "LPStat_Default": {
