@@ -1,0 +1,66 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  toolpkg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout LittlePress answer-core
+        uses: actions/checkout@v4
+        with:
+          repository: BinaryTape/LittlePress
+          ref: 1.2.0
+          path: third_party/LittlePress
+          sparse-checkout: |
+            generation/answer-core
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.97.1"
+          targets: wasm32-unknown-unknown
+
+      - name: Add the scalar ABI crate to the answer-core workspace
+        run: |
+          cp -r crates/lp-answer-wasm third_party/LittlePress/generation/answer-core/crates/lp-answer-wasm
+          python3 - <<'PY'
+          import pathlib
+          manifest = pathlib.Path("third_party/LittlePress/generation/answer-core/Cargo.toml")
+          text = manifest.read_text()
+          if "crates/lp-answer-wasm" not in text:
+              text = text.replace('    "crates/android",', '    "crates/android",\n    "crates/lp-answer-wasm",')
+              manifest.write_text(text)
+          PY
+
+      - name: Build the LP-MDX compiler to WebAssembly
+        run: cargo build --profile wasm --target wasm32-unknown-unknown -p lp-answer-wasm --manifest-path third_party/LittlePress/generation/answer-core/Cargo.toml
+
+      - name: Stage the wasm module
+        run: |
+          mkdir -p modules
+          cp third_party/LittlePress/generation/answer-core/target/wasm32-unknown-unknown/wasm/lp_answer_wasm.wasm modules/lp_answer.wasm
+          ls -l modules/lp_answer.wasm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Pack ToolPkg
+        run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: operit-littlepress-toolpkg
+          path: |
+            dist/littlepress.toolpkg
+            modules/lp_answer.wasm
