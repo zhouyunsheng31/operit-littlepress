@@ -92,6 +92,14 @@ function textOf(state: Surface, value: any): string {
   return String(value);
 }
 
+function colorOf(state: Surface, name: string, fallback = "surface"): any {
+  const colorScheme = state.ctx.MaterialTheme.colorScheme;
+  const token = colorScheme[name];
+  if (token !== undefined && token !== null) return token;
+  const backup = colorScheme[fallback];
+  return backup === undefined || backup === null ? "primary" : backup;
+}
+
 function scheme(state: Surface, name: string): any {
   const colorScheme = state.ctx.MaterialTheme.colorScheme;
   const token = colorScheme[name];
@@ -276,7 +284,7 @@ function tableRow(state: Surface, row: any[], bold: boolean, aligns: string[], c
           : ctx.UI.RichText({ spans: runs, fillMaxWidth: true });
     cells.push(ctx.UI.Column({ weight: 1, content: [node] }));
   }
-  return ctx.UI.Row({ fillMaxWidth: true, spacing: 8, paddingVertical: 6, content: cells });
+  return ctx.UI.Row({ fillMaxWidth: true, spacing: 10, paddingVertical: 9, content: cells });
 }
 
 /** Resolves option lists the compiler stores under /answer/options. */
@@ -387,7 +395,10 @@ function renderComponent(state: Surface, component: any): any {
       const weight = role === "display" || role === "title" || role === "heading" ? "bold" : "normal";
       const runs = richRuns(state, component.content, size, weight, component.tone);
       if (runs.length === 0) return null;
-      return UI.RichText({ spans: runs, fillMaxWidth: true });
+      const props: any = { spans: runs, fillMaxWidth: true };
+      if (role === "title" || role === "display") props.paddingVertical = 4;
+      else if (role === "heading") props.paddingVertical = 2;
+      return UI.RichText(props);
     }
     case "LPText_Default": {
       const text = textOf(state, component.text);
@@ -426,11 +437,12 @@ function renderComponent(state: Surface, component: any): any {
       return UI.Card(
         {
           fillMaxWidth: true,
-          containerColor: surfaceVariant(state, 0.55),
+          containerColor: colorOf(state, "primaryContainer").copy({ alpha: 0.3 }),
           shape: { cornerRadius: 10 },
+          border: { width: 1, color: colorOf(state, "primary"), alpha: 0.35 },
           elevation: 0,
           paddingHorizontal: 12,
-          paddingVertical: 8,
+          paddingVertical: 10,
         },
         [UI.Column({ fillMaxWidth: true, spacing: 6, content: childNodes(state, component) })]
       );
@@ -439,11 +451,12 @@ function renderComponent(state: Surface, component: any): any {
       const bg = background(state, component.tone === "default" || component.tone === undefined ? "muted" : component.tone);
       const props: any = {
         fillMaxWidth: true,
-        containerColor: bg ?? scheme(state, "surface"),
+        containerColor: bg ?? colorOf(state, "surface"),
         shape: { cornerRadius: RADII[String(component.radius ?? "md")] ?? 12 },
         elevation: component.variant === "elevated" ? 2 : 0,
         padding,
       };
+      if (component.variant === "outline") props.border = { width: 1, color: colorOf(state, "outlineVariant", "surfaceVariant"), alpha: 0.6 };
       return UI.Card(props, [UI.Column({ fillMaxWidth: true, spacing: 8, content: childNodes(state, component) })]);
     }
     case "LPActionRow_Default":
@@ -458,7 +471,7 @@ function renderComponent(state: Surface, component: any): any {
           UI.Row({
             fillMaxWidth: true,
             content: [
-              UI.Text({ text: ordered ? String(start + index) + "." : "\u2022", fontSize: 15, color: "onSurfaceVariant" }),
+              UI.Text({ text: ordered ? String(start + index) + "." : "\u2022", fontSize: 15, color: "primary" }),
               UI.Spacer({ width: 6 }),
               UI.Column({ weight: 1, content: [node] }),
             ],
@@ -495,11 +508,12 @@ function renderComponent(state: Surface, component: any): any {
       return UI.Card(
         {
           fillMaxWidth: true,
-          containerColor: surfaceVariant(state, 0.3),
-          shape: { cornerRadius: 10 },
+          containerColor: colorOf(state, "surface"),
+          shape: { cornerRadius: 12 },
+          border: { width: 1, color: colorOf(state, "outlineVariant", "surfaceVariant"), alpha: 0.5 },
           elevation: 0,
           paddingHorizontal: 12,
-          paddingVertical: 4,
+          paddingVertical: 2,
         },
         [UI.Column({ fillMaxWidth: true, content })]
       );

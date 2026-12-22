@@ -77,5 +77,17 @@ export default function LittlePressScreen(ctx: any): any {
   if (children.length === 0) {
     children.push(ctx.UI.Text({ text: "LittlePress… " + stage, fontSize: 13 }));
   }
-  return ctx.UI.Column({ fillMaxWidth: true, content: children });
+  const scheme = ctx.MaterialTheme.colorScheme;
+  const surface = scheme.surface;
+  const outline = scheme.outlineVariant ?? scheme.surfaceVariant;
+  const cardProps: any = {
+    fillMaxWidth: true,
+    shape: { cornerRadius: 14 },
+    elevation: 0,
+    padding: 14,
+    modifier: ctx.Modifier.clipToBounds(),
+  };
+  if (surface !== undefined && surface !== null) cardProps.containerColor = surface.copy({ alpha: 0.97 });
+  if (outline !== undefined && outline !== null) cardProps.border = { width: 1, color: outline, alpha: 0.45 };
+  return ctx.UI.Card(cardProps, [ctx.UI.Column({ fillMaxWidth: true, spacing: 10, content: children })]);
 }
