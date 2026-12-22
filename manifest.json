@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "api_version": "2.0.1",
+  "toolpkg_id": "com.operit.littlepress",
+  "version": "0.1.0",
+  "author": ["zhouyunsheng31"],
+  "main": "dist/main.js",
+  "display_name": {
+    "zh": "LittlePress 交互界面",
+    "en": "LittlePress"
+  },
+  "description": {
+    "zh": "用 LittlePress LP-MDX 在聊天消息里渲染原生交互界面；本地编译，不需要服务。",
+    "en": "Render LittlePress LP-MDX as native interactive UI inside chat messages, compiled locally with no service."
+  },
+  "enabled_by_default": false,
+  "resources": [
+    {
+      "key": "lp_answer_wasm",
+      "path": "modules/lp_answer.wasm",
+      "mime": "application/wasm"
+    }
+  ],
+  "wasm_modules": [
+    {
+      "id": "lp_answer",
+      "path": "modules/lp_answer.wasm",
+      "exports": ["lp_alloc", "lp_free", "lp_free_string", "lp_compile", "lp_guide", "lp_extract_scripts"],
+      "source_language": "rust",
+      "abi": "scalar"
+    }
+  ]
+}
