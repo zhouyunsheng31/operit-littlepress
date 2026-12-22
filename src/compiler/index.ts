@@ -1,4 +1,4 @@
-import { compileRequest, openCompiler } from "./bridge.js";
+/** Builds AnswerCompileRequest payloads and drives compilation from the view runtime. */
 
 export interface CompileError {
   code: string;
@@ -21,11 +21,8 @@ export interface CompileOptions {
   requestId?: string;
 }
 
-export function ensureCompiler(): Promise<void> {
-  return openCompiler();
-}
-
-export function compileSync(options: CompileOptions): CompileOutcome {
+/** Serializes one compile request for the plugin main runtime. */
+export function buildRequest(options: CompileOptions): string {
   const request: Record<string, unknown> = {
     text: options.text,
     surface_id: options.surfaceId,
@@ -34,12 +31,26 @@ export function compileSync(options: CompileOptions): CompileOutcome {
     revision: Math.max(1, Math.floor(options.revision)),
   };
   if (options.requestId) request.request_id = options.requestId;
-  const raw = compileRequest(JSON.stringify(request));
+  return JSON.stringify(request);
+}
+
+/** Compiles through the main runtime, which owns the WASM instance. */
+export async function compileViaHost(options: CompileOptions): Promise<CompileOutcome> {
+  let reply: any;
+  try {
+    reply = await ToolPkg.ipc.call("littlepress.compile", { request: buildRequest(options) });
+  } catch (failure) {
+    return { ok: false, error: { code: "ipc_failed", path: "", message: String(failure) } };
+  }
+  if (!reply || typeof reply.raw !== "string") {
+    const message = reply && typeof reply.error === "string" ? reply.error : "编译通道无返回";
+    return { ok: false, error: { code: "ipc_failed", path: "", message } };
+  }
   let parsed: any;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(reply.raw);
   } catch {
-    return { ok: false, error: { code: "invalid_response", path: "", message: raw.slice(0, 400) } };
+    return { ok: false, error: { code: "invalid_response", path: "", message: reply.raw.slice(0, 400) } };
   }
   if (parsed && parsed.error) return { ok: false, error: parsed.error };
   return { ok: true, artifact: parsed && parsed.ok };
