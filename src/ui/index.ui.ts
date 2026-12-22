@@ -67,8 +67,10 @@ export default function LittlePressScreen(ctx: any): any {
   if (error !== "") children.push(ctx.UI.Text({ text: error, fontSize: 13 }));
   if (artifact) {
     children.push(
-      renderArtifact(ctx, artifact, (name: string) => {
-        void ctx.showToast("LittlePress action: " + (name === "" ? "未命名动作" : name));
+      renderArtifact(ctx, artifact, chatId, (name: string, payload: unknown) => {
+        void ctx.showToast(
+          "LittlePress action: " + (name === "" ? "未命名动作" : name) + (payload === undefined ? "" : " " + JSON.stringify(payload))
+        );
       })
     );
   }
