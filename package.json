@@ -1,0 +1,15 @@
+{
+  "name": "@operit/littlepress-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Operit ToolPkg that compiles LittlePress LP-MDX locally and renders it with native Compose DSL",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "fflate": "0.8.2",
+    "typescript": "5.9.2"
+  }
+}
